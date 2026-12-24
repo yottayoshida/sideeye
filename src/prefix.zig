@@ -20,7 +20,7 @@ pub const Divergence = struct { seq: u32, world: ?engine.Op, recording: ?engine.
 pub fn plan(arena: std.mem.Allocator, recording: engine.TraceInfo, n: u32, initial: engine.Snapshot, final: engine.Snapshot, root: []const u8, alt: []const u8, scratch: []const []const u8) error{OutOfMemory}!Plan {
     const at = try arena.alloc(u32, @as(usize, n) + 1);
     index(at, recording);
-    var spelled: std.StringHashMapUnmanaged(void) = .{};
+    var spelled: std.StringHashMapUnmanaged(void) = .empty;
     for (at[1..]) |i| {
         if (i == 0) continue;
         const op = recording.ops.items[i - 1];
