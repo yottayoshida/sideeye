@@ -584,7 +584,7 @@ fn didYouMean(arena: std.mem.Allocator, near: ?[]const u8) []const u8 {
 }
 
 pub fn refuseOnStderr(arena: std.mem.Allocator, comptime fmt: []const u8, args: anytype) noreturn {
-    const msg = std.fmt.allocPrint(arena, fmt ++ "\n", args) catch fmt ++ "\n";
+    const msg = std.fmt.allocPrint(arena, fmt ++ "\n", args) catch (fmt ++ "\n");
     _ = posix.write(2, msg.ptr, msg.len);
     std.process.exit(@backingInt(contract.ExitCode.setup_error));
 }
@@ -1799,7 +1799,7 @@ fn straceCannotTrace(gpa: std.mem.Allocator, arena: std.mem.Allocator, strace: [
     };
     if (term == .exited and term.exited == 0) return null;
     if (straceComplaint(capture.readFileAllocCapped(arena, capture_path, 4096, .{}) orelse "")) |line| return line;
-    return std.fmt.allocPrint(arena, tried ++ " failed ({any})", .{term}) catch tried ++ " failed";
+    return std.fmt.allocPrint(arena, tried ++ " failed ({any})", .{term}) catch (tried ++ " failed");
 }
 
 fn straceComplaint(said: []const u8) ?[]const u8 {

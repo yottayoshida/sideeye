@@ -330,7 +330,7 @@ const Node = struct {
     aliases: std.ArrayList(Alias),
 };
 
-const Names = std.StringArrayHashMapUnmanaged(*Node);
+const Names = std.array_hash_map.String(*Node);
 
 const Replayed = struct {
     names: Names,

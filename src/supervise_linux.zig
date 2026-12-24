@@ -16,6 +16,9 @@ const linux = std.os.linux;
 const SYS = linux.SYS;
 const SECCOMP = linux.SECCOMP;
 const E = linux.E;
+// Not std.posix.iovec: after Zig 0.17 std.os.linux refuses it, and 0.17 keeps its own private.
+const Iovec = std.meta.Child(@FieldType(linux.msghdr, "iov"));
+const IovecConst = std.meta.Child(@FieldType(linux.msghdr_const, "iov"));
 
 const Config = supervise.Config;
 const Error = supervise.Error;
@@ -261,7 +264,7 @@ const Cmsg = extern struct {
 
 fn sendFd(sock: i32, fd: i32, payload: []const u8) bool {
     var cm: Cmsg = .{ .len = @offsetOf(Cmsg, "fd") + @sizeOf(i32), .level = linux.SOL.SOCKET, .type = linux.SCM.RIGHTS, .fd = fd };
-    const iov = [_]std.posix.iovec_const{.{ .base = payload.ptr, .len = payload.len }};
+    const iov = [_]IovecConst{.{ .base = payload.ptr, .len = payload.len }};
     const msg: linux.msghdr_const = .{
         .name = null,
         .namelen = 0,
@@ -286,7 +289,7 @@ const Received = union(enum) { listener: i32, closed, refused };
 fn recvFd(sock: i32, pid: *i32) Received {
     var payload: [4]u8 = undefined;
     var cm: Cmsg = .{ .len = 0, .level = 0, .type = 0, .fd = -1 };
-    var iov = [_]std.posix.iovec{.{ .base = &payload, .len = payload.len }};
+    var iov = [_]Iovec{.{ .base = &payload, .len = payload.len }};
     var msg: linux.msghdr = .{
         .name = null,
         .namelen = 0,
@@ -1099,8 +1102,8 @@ fn readSmall(path: [*:0]const u8, out: []u8) ?[]const u8 {
 }
 
 fn readMem(tid: i32, addr: u64, out: []u8) bool {
-    var local = [_]std.posix.iovec{.{ .base = out.ptr, .len = out.len }};
-    var remote = [_]std.posix.iovec_const{.{ .base = @ptrFromInt(addr), .len = out.len }};
+    var local = [_]Iovec{.{ .base = out.ptr, .len = out.len }};
+    var remote = [_]IovecConst{.{ .base = @ptrFromInt(addr), .len = out.len }};
     const rc = linux.process_vm_readv(tid, &local, &remote, 0);
     return linux.errno(rc) == .SUCCESS and rc == out.len;
 }
@@ -1116,8 +1119,8 @@ fn readCString(tid: i32, addr: u64, out: []u8) ?[]const u8 {
     while (have < out.len) {
         const to_page: usize = @intCast(page - (at % page));
         const want = @min(to_page, out.len - have);
-        var local = [_]std.posix.iovec{.{ .base = out[have..].ptr, .len = want }};
-        var remote = [_]std.posix.iovec_const{.{ .base = @ptrFromInt(at), .len = want }};
+        var local = [_]Iovec{.{ .base = out[have..].ptr, .len = want }};
+        var remote = [_]IovecConst{.{ .base = @ptrFromInt(at), .len = want }};
         const rc = linux.process_vm_readv(tid, &local, &remote, 0);
         if (linux.errno(rc) != .SUCCESS or rc == 0) return null;
         if (std.mem.indexOfScalar(u8, out[have .. have + rc], 0)) |z| return out[0 .. have + z];

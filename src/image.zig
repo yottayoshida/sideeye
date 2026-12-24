@@ -414,19 +414,19 @@ const Reader = struct {
         return n >= 0 and @as(usize, @intCast(n)) == buf.len;
     }
 
-    fn u32At(r: Reader, off: u64, endian: std.builtin.Endian) ?u32 {
+    fn u32At(r: Reader, off: u64, endian: std.lang.Endian) ?u32 {
         var b: [4]u8 = undefined;
         if (!r.at(off, &b)) return null;
         return std.mem.readInt(u32, &b, endian);
     }
 
-    fn u64At(r: Reader, off: u64, endian: std.builtin.Endian) ?u64 {
+    fn u64At(r: Reader, off: u64, endian: std.lang.Endian) ?u64 {
         var b: [8]u8 = undefined;
         if (!r.at(off, &b)) return null;
         return std.mem.readInt(u64, &b, endian);
     }
 
-    fn u16At(r: Reader, off: u64, endian: std.builtin.Endian) ?u16 {
+    fn u16At(r: Reader, off: u64, endian: std.lang.Endian) ?u16 {
         var b: [2]u8 = undefined;
         if (!r.at(off, &b)) return null;
         return std.mem.readInt(u16, &b, endian);
@@ -463,7 +463,7 @@ fn classifyElf(r: Reader) Facts {
         2 => true,
         else => return .unrecognised,
     };
-    const endian: std.builtin.Endian = switch (data) {
+    const endian: std.lang.Endian = switch (data) {
         1 => .little,
         2 => .big,
         else => return .unrecognised,
@@ -545,7 +545,7 @@ fn classifyFat(r: Reader, is64: bool) Facts {
 
 fn classifyMachOSlice(r: Reader, base: u64) Facts {
     const raw = r.u32At(base, .little) orelse return .{ .undecidable = .structure_out_of_range };
-    const endian: std.builtin.Endian = if (raw == std.macho.MH_MAGIC_64 or raw == std.macho.MH_MAGIC)
+    const endian: std.lang.Endian = if (raw == std.macho.MH_MAGIC_64 or raw == std.macho.MH_MAGIC)
         .little
     else
         .big;
@@ -1070,7 +1070,7 @@ test "hostile bytes produce an answer, never a crash" {
 
 fn buildElf(a: std.mem.Allocator, opts: struct {
     class64: bool = true,
-    endian: std.builtin.Endian = .little,
+    endian: std.lang.Endian = .little,
     interp: bool = true,
     phnum_override: ?u16 = null,
 }) ![]u8 {
@@ -1100,7 +1100,7 @@ test "PT_INTERP decides dynamic against static, on both classes and both endians
     // Four combinations because the header offsets differ by class and every field is
     // read with an explicit endianness; a struct cast would pass one and fail three.
     for ([_]bool{ true, false }) |class64| {
-        for ([_]std.builtin.Endian{ .little, .big }) |endian| {
+        for ([_]std.lang.Endian{ .little, .big }) |endian| {
             const dyn = try buildElf(testing.allocator, .{ .class64 = class64, .endian = endian, .interp = true });
             defer testing.allocator.free(dyn);
             const dyn_facts = try factsOfBytes("elf-dyn", dyn);
